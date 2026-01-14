@@ -1,0 +1,326 @@
+local Player = game:GetService("Players").LocalPlayer
+local Mouse = Player:GetMouse()
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Camera = workspace.CurrentCamera
+local Players = game:GetService("Players")
+
+-- Настройки
+local Settings = {
+    AimbotEnabled = false,
+    CircleEnabled = false,
+    MaxDistance = 500,
+    Smoothness = 0.5,
+    AimPart = "Head",
+    CircleRadius = 120,
+    CircleColor = Color3.fromRGB(255, 255, 255),
+    CircleThickness = 2,
+    TargetPlayer = "",
+    MenuMinimized = false
+}
+
+-- Создание GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "CheatMenu"
+ScreenGui.Parent = game.CoreGui
+
+-- Фон меню
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 320, 0, 450)
+MainFrame.Position = UDim2.new(0, 10, 0, 10)
+MainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+MainFrame.Parent = ScreenGui
+
+-- Минимизированное окно
+local MinimizedFrame = Instance.new("TextButton")
+MinimizedFrame.Name = "MinimizedFrame"
+MinimizedFrame.Size = UDim2.new(0, 120, 0, 30)
+MinimizedFrame.Position = UDim2.new(0, 10, 0, 10)
+MinimizedFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+MinimizedFrame.BorderSizePixel = 0
+MinimizedFrame.Visible = false
+MinimizedFrame.Text = "aim by tomik"
+MinimizedFrame.TextColor3 = Color3.fromRGB(255, 255, 255)
+MinimizedFrame.Font = Enum.Font.SourceSansBold
+MinimizedFrame.TextSize = 14
+MinimizedFrame.Parent = ScreenGui
+
+-- Заголовок с кнопкой сворачивания
+local TitleBar = Instance.new("Frame")
+TitleBar.Name = "TitleBar"
+TitleBar.Size = UDim2.new(1, 0, 0, 35)
+TitleBar.Position = UDim2.new(0, 0, 0, 0)
+TitleBar.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+TitleBar.BorderSizePixel = 0
+TitleBar.Parent = MainFrame
+
+local Title = Instance.new("TextLabel")
+Title.Name = "Title"
+Title.Size = UDim2.new(0.8, 0, 1, 0)
+Title.Position = UDim2.new(0, 0, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "Delta Cheat Menu"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.SourceSansBold
+Title.TextSize = 18
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = TitleBar
+
+local MinimizeButton = Instance.new("TextButton")
+MinimizeButton.Name = "MinimizeButton"
+MinimizeButton.Size = UDim2.new(0, 30, 0, 30)
+MinimizeButton.Position = UDim2.new(1, -30, 0, 0)
+MinimizeButton.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+MinimizeButton.Text = "_"
+MinimizeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+MinimizeButton.Font = Enum.Font.SourceSansBold
+MinimizeButton.TextSize = 20
+MinimizeButton.Parent = TitleBar
+
+-- Поле ввода ника игрока
+local TargetFrame = Instance.new("Frame")
+TargetFrame.Name = "TargetFrame"
+TargetFrame.Size = UDim2.new(0.9, 0, 0, 40)
+TargetFrame.Position = UDim2.new(0.05, 0, 0, 45)
+TargetFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+TargetFrame.BorderSizePixel = 0
+TargetFrame.Parent = MainFrame
+
+local TargetLabel = Instance.new("TextLabel")
+TargetLabel.Name = "TargetLabel"
+TargetLabel.Size = UDim2.new(0.3, 0, 1, 0)
+TargetLabel.Position = UDim2.new(0, 5, 0, 0)
+TargetLabel.BackgroundTransparency = 1
+TargetLabel.Text = "Ник игрока:"
+TargetLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+TargetLabel.Font = Enum.Font.SourceSans
+TargetLabel.TextSize = 16
+TargetLabel.TextXAlignment = Enum.TextXAlignment.Left
+TargetLabel.Parent = TargetFrame
+
+local TargetBox = Instance.new("TextBox")
+TargetBox.Name = "TargetBox"
+TargetBox.Size = UDim2.new(0.65, 0, 0.7, 0)
+TargetBox.Position = UDim2.new(0.3, 5, 0.15, 0)
+TargetBox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+TargetBox.BorderSizePixel = 0
+TargetBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+TargetBox.Font = Enum.Font.SourceSans
+TargetBox.TextSize = 16
+TargetBox.PlaceholderText = "Оставьте пустым для авто"
+TargetBox.Parent = TargetFrame
+
+-- Кнопка включения/выключения аима
+local AimbotToggle = Instance.new("TextButton")
+AimbotToggle.Name = "AimbotToggle"
+AimbotToggle.Size = UDim2.new(0.9, 0, 0, 40)
+AimbotToggle.Position = UDim2.new(0.05, 0, 0, 100)
+AimbotToggle.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+AimbotToggle.Text = "Aimbot: OFF"
+AimbotToggle.TextColor3 = Color3.fromRGB(255, 255, 255)
+AimbotToggle.Font = Enum.Font.SourceSans
+AimbotToggle.TextSize = 18
+AimbotToggle.Parent = MainFrame
+
+-- Слайдер дистанции
+local DistanceFrame = Instance.new("Frame")
+DistanceFrame.Name = "DistanceFrame"
+DistanceFrame.Size = UDim2.new(0.9, 0, 0, 80)
+DistanceFrame.Position = UDim2.new(0.05, 0, 0, 150)
+DistanceFrame.BackgroundTransparency = 1
+DistanceFrame.Parent = MainFrame
+
+local DistanceLabel = Instance.new("TextLabel")
+DistanceLabel.Name = "DistanceLabel"
+DistanceLabel.Size = UDim2.new(1, 0, 0, 25)
+DistanceLabel.Position = UDim2.new(0, 0, 0, 0)
+DistanceLabel.BackgroundTransparency = 1
+DistanceLabel.Text = "Дистанция: " .. Settings.MaxDistance
+DistanceLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+DistanceLabel.Font = Enum.Font.SourceSans
+DistanceLabel.TextSize = 16
+DistanceLabel.Parent = DistanceFrame
+
+local SliderBar = Instance.new("Frame")
+SliderBar.Name = "SliderBar"
+SliderBar.Size = UDim2.new(1, 0, 0, 5)
+SliderBar.Position = UDim2.new(0, 0, 0, 35)
+SliderBar.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
+SliderBar.BorderSizePixel = 0
+SliderBar.Parent = DistanceFrame
+
+local SliderButton = Instance.new("TextButton")
+SliderButton.Name = "SliderButton"
+SliderButton.Size = UDim2.new(0, 20, 0, 20)
+SliderButton.Position = UDim2.new(0.5, -10, 0, 30)
+SliderButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+SliderButton.BorderSizePixel = 0
+SliderButton.Text = ""
+SliderButton.Parent = DistanceFrame
+
+-- Кнопка круга
+local CircleToggle = Instance.new("TextButton")
+CircleToggle.Name = "CircleToggle"
+CircleToggle.Size = UDim2.new(0.9, 0, 0, 40)
+CircleToggle.Position = UDim2.new(0.05, 0, 0, 240)
+CircleToggle.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+CircleToggle.Text = "Круг: OFF"
+CircleToggle.TextColor3 = Color3.fromRGB(255, 255, 255)
+CircleToggle.Font = Enum.Font.SourceSans
+CircleToggle.TextSize = 18
+CircleToggle.Parent = MainFrame
+
+-- Создание круга
+local Circle = Instance.new("Frame")
+Circle.Name = "AimbotCircle"
+Circle.Size = UDim2.new(0, Settings.CircleRadius * 2, 0, Settings.CircleRadius * 2)
+Circle.Position = UDim2.new(0.5, -Settings.CircleRadius, 0.5, -Settings.CircleRadius)
+Circle.BackgroundTransparency = 1
+Circle.Visible = false
+Circle.Parent = ScreenGui
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(1, 0)
+UICorner.Parent = Circle
+
+local UIStroke = Instance.new("UIStroke")
+UIStroke.Color = Settings.CircleColor
+UIStroke.Thickness = Settings.CircleThickness
+UIStroke.Parent = Circle
+
+-- Функции
+local function updateSliderPosition()
+    local percent = (Settings.MaxDistance - 50) / 950
+    SliderButton.Position = UDim2.new(percent, -10, 0, 30)
+end
+
+local function updateAimbotButton()
+    AimbotToggle.Text = "Aimbot: " .. (Settings.AimbotEnabled and "ON" or "OFF")
+    AimbotToggle.BackgroundColor3 = Settings.AimbotEnabled and Color3.fromRGB(0, 100, 0) or Color3.fromRGB(80, 80, 80)
+end
+
+local function updateCircleButton()
+    CircleToggle.Text = "Круг: " .. (Settings.CircleEnabled and "ON" or "OFF")
+    CircleToggle.BackgroundColor3 = Settings.CircleEnabled and Color3.fromRGB(0, 100, 0) or Color3.fromRGB(80, 80, 80)
+    Circle.Visible = Settings.CircleEnabled
+end
+
+local function toggleMenu()
+    Settings.MenuMinimized = not Settings.MenuMinimized
+    if Settings.MenuMinimized then
+        MainFrame.Visible = false
+        MinimizedFrame.Visible = true
+    else
+        MainFrame.Visible = true
+        MinimizedFrame.Visible = false
+    end
+end
+
+local function getTargetPlayer()
+    if Settings.TargetPlayer ~= "" then
+        for _, player in pairs(Players:GetPlayers()) do
+            if string.lower(player.Name) == string.lower(Settings.TargetPlayer) or 
+               string.lower(player.DisplayName) == string.lower(Settings.TargetPlayer) then
+                return player
+            end
+        end
+        return nil
+    else
+        local closestPlayer = nil
+        local closestDistance = Settings.MaxDistance
+        
+        for _, player in pairs(Players:GetPlayers()) do
+            if player ~= Player and player.Character and player.Character:FindFirstChild("HumanoidRootPart") and player.Character:FindFirstChild("Head") then
+                local distance = (player.Character.HumanoidRootPart.Position - Camera.CFrame.Position).Magnitude
+                if distance < closestDistance then
+                    local screenPoint, onScreen = Camera:WorldToViewportPoint(player.Character.Head.Position)
+                    if onScreen then
+                        if Settings.CircleEnabled then
+                            local center = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+                            local mousePos = Vector2.new(screenPoint.X, screenPoint.Y)
+                            if (mousePos - center).Magnitude <= Settings.CircleRadius then
+                                closestPlayer = player
+                                closestDistance = distance
+                            end
+                        else
+                            closestPlayer = player
+                            closestDistance = distance
+                        end
+                    end
+                end
+            end
+        end
+        
+        return closestPlayer
+    end
+end
+
+-- Обработчики
+MinimizeButton.MouseButton1Click:Connect(toggleMenu)
+MinimizedFrame.MouseButton1Click:Connect(toggleMenu)
+
+AimbotToggle.MouseButton1Click:Connect(function()
+    Settings.AimbotEnabled = not Settings.AimbotEnabled
+    updateAimbotButton()
+end)
+
+CircleToggle.MouseButton1Click:Connect(function()
+    Settings.CircleEnabled = not Settings.CircleEnabled
+    updateCircleButton()
+end)
+
+TargetBox:GetPropertyChangedSignal("Text"):Connect(function()
+    Settings.TargetPlayer = TargetBox.Text
+end)
+
+local sliding = false
+SliderButton.MouseButton1Down:Connect(function()
+    sliding = true
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        sliding = false
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if sliding and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local xPos = math.clamp(input.Position.X, SliderBar.AbsolutePosition.X, SliderBar.AbsolutePosition.X + SliderBar.AbsoluteSize.X)
+        local percent = (xPos - SliderBar.AbsolutePosition.X) / SliderBar.AbsoluteSize.X
+        Settings.MaxDistance = math.floor(50 + percent * 950) -- от 50 до 1000
+        DistanceLabel.Text = "Дистанция: " .. Settings.MaxDistance
+        updateSliderPosition()
+    end
+end)
+
+-- Основной цикл аима
+RunService.RenderStepped:Connect(function()
+    if Settings.AimbotEnabled then
+        local target = getTargetPlayer()
+        if target and target.Character and target.Character:FindFirstChild(Settings.AimPart) then
+            local aimPart = target.Character[Settings.AimPart]
+            local cameraPosition = Camera.CFrame.Position
+            local targetPosition = aimPart.Position
+            
+            local currentCF = Camera.CFrame
+            local targetCF = CFrame.lookAt(cameraPosition, targetPosition)
+            
+            Camera.CFrame = currentCF:Lerp(targetCF, Settings.Smoothness)
+        end
+    end
+end)
+
+-- Обновление круга при изменении размера экрана
+Camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+    Circle.Position = UDim2.new(0.5, -Settings.CircleRadius, 0.5, -Settings.CircleRadius)
+end)
+
+-- Инициализация
+updateSliderPosition()
+updateAimbotButton()
+updateCircleButton()
+print("Cheat Menu loaded. Click '_' to minimize.")
